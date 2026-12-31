@@ -1,17 +1,17 @@
 import Link from 'next/link'
 import Layout from '@/components/Layout'
 import Bio from '@/components/Bio'
-import Seo from '@/components/Seo'
-import { getAllPosts, BlogPost } from '@/lib/posts'
+import { pageMetadata, siteTitle } from '@/lib/metadata'
+import { getAllPosts, getExcerpt } from '@/lib/posts'
 
-export default async function BlogIndex() {
-  const posts = await getAllPosts()
-  const siteTitle = 'Tramalfadore Blog'
+export const metadata = pageMetadata('All posts', "Jimmy's React Experiment")
+
+export default function BlogIndex() {
+  const posts = getAllPosts()
 
   if (posts.length === 0) {
     return (
       <Layout title={siteTitle} isRootPath={true}>
-        <Seo title="All posts" />
         <Bio />
         <p>
           No blog posts found. Add markdown posts to &quot;content/blog&quot;.
@@ -22,10 +22,9 @@ export default async function BlogIndex() {
 
   return (
     <Layout title={siteTitle} isRootPath={true}>
-      <Seo title="All posts" />
       <Bio />
       <ol style={{ listStyle: `none` }}>
-        {posts.map((post: BlogPost) => {
+        {posts.map(post => {
           const title = post.title || post.slug
 
           return (
@@ -44,12 +43,7 @@ export default async function BlogIndex() {
                   <small>{post.date}</small>
                 </header>
                 <section>
-                  <p
-                    dangerouslySetInnerHTML={{
-                      __html: post.description || post.excerpt,
-                    }}
-                    itemProp="description"
-                  />
+                  <p itemProp="description">{getExcerpt(post)}</p>
                 </section>
               </article>
             </li>

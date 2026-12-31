@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Layout from '@/components/Layout'
 import Bio from '@/components/Bio'
-import Seo from '@/components/Seo'
-import { getAllPostSlugs, getPostBySlug, getAllPosts } from '@/lib/posts'
+import { pageMetadata, siteTitle } from '@/lib/metadata'
+import { getAllPosts, getExcerpt, renderPost } from '@/lib/posts'
 
 function formatDate(dateString: string): string {
   const date = new Date(dateString);
@@ -20,35 +20,30 @@ interface BlogPostPageProps {
   }>
 }
 
-export async function generateStaticParams() {
-  const slugs = await getAllPostSlugs()
-  return slugs.map((slug) => ({
+export function generateStaticParams() {
+  return getAllPosts().map(({ slug }) => ({
     slug: slug.split('/')
   }))
 }
 
-export default async function BlogPostPage({ params }: BlogPostPageProps) {
-  const resolvedParams = await params
-  const slug = resolvedParams.slug.join('/')
-  const post = await getPostBySlug(slug)
-  
-  if (!post) {
-    notFound()
-  }
+async function resolvePost(params: BlogPostPageProps['params']) {
+  const slug = (await params).slug.join('/')
+  const posts = getAllPosts()
+  const index = posts.findIndex(post => post.slug === slug)
+  if (index === -1) notFound()
+  return { post: posts[index], previous: posts[index + 1], next: posts[index - 1] }
+}
 
-  const siteTitle = 'Tramalfadore Blog'
-  
-  const allPosts = await getAllPosts()
-  const currentIndex = allPosts.findIndex(p => p.slug === slug)
-  const previous = currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1] : null
-  const next = currentIndex > 0 ? allPosts[currentIndex - 1] : null
+export async function generateMetadata({ params }: BlogPostPageProps) {
+  const { post } = await resolvePost(params)
+  return pageMetadata(post.title, getExcerpt(post), post.date)
+}
+
+export default async function BlogPostPage({ params }: BlogPostPageProps) {
+  const { post, previous, next } = await resolvePost(params)
 
   return (
     <Layout title={siteTitle} isRootPath={false}>
-      <Seo
-        title={post.title}
-        description={post.description || post.excerpt}
-      />
       <article
         className="blog-post"
         itemScope
@@ -59,7 +54,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <p>{formatDate(post.date)}</p>
         </header>
         <section
-          dangerouslySetInnerHTML={{ __html: post.content }}
+          dangerouslySetInnerHTML={{ __html: renderPost(post) }}
           itemProp="articleBody"
         />
         <hr />
